@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="sk" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogiTrans SK | Logistická a prepravná kalkulačka</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #0f172a !important; }
+            .print-full { width: 100% !important; max-width: 100% !important; position: static !important; }
+            body.printing-budget > *:not(#budget-print-sheet) { display: none !important; }
+            body.printing-budget #budget-print-sheet {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-200 selection:text-slate-900">
+
+    <!-- Horná navigačná lišta -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/30">
+                    <!-- Inline SVG logo -->
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                        <path d="M15 18H9"/>
+                        <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+                        <circle cx="17" cy="18" r="2"/>
+                        <circle cx="7" cy="18" r="2"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-lg tracking-tight">LogiTrans <span class="text-blue-400">SK</span></span>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-blue-300 px-2 py-0.5 rounded-full border border-slate-700">Dispečing &amp; Kalkulácia</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Nákladná, kamiónová a železničná logistika</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="scrollToHistory()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-700 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                    <span class="hidden sm:inline">História</span>
+                    <span id="header-history-badge" class="bg-blue-600 text-white font-extrabold text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button type="button" onclick="resetCalculator()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-700 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <span>Vynulovať</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavný obsah -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <!-- Úvodný riadok -->
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 no-print">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Kalkulačka prepravy nákladu</h1>
+                <p class="text-sm text-slate-600 mt-1">Zvoľte typ vozidla, trasu medzi mestami (Slovensko, Česko, Poľsko, Ukrajina), parametre nákladu a doplnkové podmienky.</p>
+            </div>
+            <div class="text-xs text-slate-500 font-mono bg-white px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shadow-sm">
+                Ponuka č.: <span id="quote-number" class="font-bold text-slate-800">LT-2026-0000</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- ĽAVÝ STĹPEC (7/12): Vstupné kroky -->
+            <div class="lg:col-span-7 space-y-6 no-print">
+
+                <!-- KROK 1: Typ dopravného prostriedku -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center text-sm font-extrabold">1</span>
+                            Typ dopravného prostriedku
+                        </h2>
+                        <span class="text-xs font-medium text-slate-500">Vyberte 1 možnosť</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5" id="vehicle-cards">
+                        <!-- Skriňová dodávka -->
+                        <button type="button" onclick="selectVehicle('van')" id="veh-btn-van" class="vehicle-card text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between bg-white border-slate-200 hover:border-slate-300">
+                            <div>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center veh-icon">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5"/><path d="M14 17h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Do 3,5 t</span>
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-sm">Skriňová dodávka</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Rýchle expresné zásielky a kusový tovar</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                                <div class="flex justify-between"><span>Nosnosť:</span><strong class="text-slate-900">1 350 kg</strong></div>
+                                <div class="flex justify-between"><span>Objem:</span><strong class="text-slate-900">15 m³</strong></div>
+                                <div class="flex justify-between"><span>Rýchlosť:</span><strong class="text-slate-900">82 km/h</strong></div>
+                            </div>
+                        </button>
+
+                        <!-- Nákladné auto - kamión -->
+                        <button type="button" onclick="selectVehicle('truck')" id="veh-btn-truck" class="vehicle-card text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between bg-blue-50/50 border-blue-600 ring-2 ring-blue-600/15">
+                            <div>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <div class="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center veh-icon">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">24 t FTL</span>
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-sm">Nákladné auto (kamión)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Štandardný plachtový alebo skriňový náves</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                                <div class="flex justify-between"><span>Nosnosť:</span><strong class="text-slate-900">24 000 kg</strong></div>
+                                <div class="flex justify-between"><span>Objem:</span><strong class="text-slate-900">90 m³</strong></div>
+                                <div class="flex justify-between"><span>Rýchlosť:</span><strong class="text-slate-900">72 km/h</strong></div>
+                            </div>
+                        </button>
+
+                        <!-- Železničný vagón -->
+                        <button type="button" onclick="selectVehicle('rail')" id="veh-btn-rail" class="vehicle-card text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between bg-white border-slate-200 hover:border-slate-300">
+                            <div>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center veh-icon">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>
+                                    </div>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Eko / 60 t</span>
+                                </div>
+                                <h3 class="font-bold text-slate-900 text-sm">Železničný vagón</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Veľkoobjemový vagón na dlhé vzdialenosti</p>
+                            </div>
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                                <div class="flex justify-between"><span>Nosnosť:</span><strong class="text-slate-900">60 000 kg</strong></div>
+                                <div class="flex justify-between"><span>Objem:</span><strong class="text-slate-900">140 m³</strong></div>
+                                <div class="flex justify-between"><span>Rýchlosť:</span><strong class="text-slate-900">52 km/h</strong></div>
+                            </div>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- KROK 2: Trasa prepravy (Bod A -> Bod B) -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center text-sm font-extrabold">2</span>
+                            Trasa prepravy (Bod A → Bod B)
+                        </h2>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button type="button" id="btn-mode-cities" onclick="setRouteMode('cities')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+                                Výber krajiny a mesta
+                            </button>
+                            <button type="button" id="btn-mode-manual" onclick="setRouteMode('manual')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                                Vlastná vzdialenosť (km)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- REŽIM A: Priame <select> prvky pre Bod A a Bod B -->
+                    <div id="route-cities-panel" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-center">
+
+                            <!-- BOD A: Miesto nakládky -->
+                            <div class="md:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-slate-900 text-blue-400 flex items-center justify-center text-[11px]">A</span>
+                                        Miesto nakládky
+                                    </span>
+                                    <span id="origin-gps-label" class="text-[11px] font-mono text-slate-400">--°N, --°E</span>
+                                </div>
+
+                                <div>
+                                    <label for="originCountry" class="block text-xs font-semibold text-slate-600 mb-1">1. Vyberte krajinu</label>
+                                    <select id="originCountry" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none cursor-pointer">
+                                        <option value="">-- Vyberte krajinu --</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="originCity" class="block text-xs font-semibold text-slate-600 mb-1">2. Vyberte mesto</label>
+                                    <select id="originCity" disabled class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none cursor-pointer">
+                                        <option value="">-- Najprv vyberte krajinu --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Tlačidlo SWAP na výmenu Bodu A a Bodu B -->
+                            <div class="md:col-span-1 flex justify-center">
+                                <button type="button" id="btn-swap-route" onclick="swapRoutePoints()" title="Prehodiť miesto nakládky (A) a vykládky (B)" class="p-3 rounded-full bg-slate-900 hover:bg-blue-600 text-white shadow-md transition transform hover:scale-105 active:scale-95">
+                                    <svg class="w-4 h-4 hidden md:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+                                    <svg class="w-4 h-4 md:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+                                </button>
+                            </div>
+
+                            <!-- BOD B: Miesto vykládky -->
+                            <div class="md:col-span-5 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                                        <span class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[11px]">B</span>
+                                        Miesto vykládky
+                                    </span>
+                                    <span id="dest-gps-label" class="text-[11px] font-mono text-slate-400">--°N, --°E</span>
+                                </div>
+
+                                <div>
+                                    <label for="destCountry" class="block text-xs font-semibold text-slate-600 mb-1">1. Vyberte krajinu</label>
+                                    <select id="destCountry" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none cursor-pointer">
+                                        <option value="">-- Vyberte krajinu --</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="destCity" class="block text-xs font-semibold text-slate-600 mb-1">2. Vyberte mesto</label>
+                                    <select id="destCity" disabled class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none cursor-pointer">
+                                        <option value="">-- Najprv vyberte krajinu --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REŽIM B: Manuálne zadanie vzdialenosti -->
+                    <div id="route-manual-panel" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="manual-origin-name" class="block text-xs font-semibold text-slate-600 mb-1">Názov miesta nakládky (Bod A)</label>
+                                <input type="text" id="manual-origin-name" placeholder="Napr. Logistický sklad Senec" oninput="updateAll()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div>
+                                <label for="manual-dest-name" class="block text-xs font-semibold text-slate-600 mb-1">Názov miesta vykládky (Bod B)</label>
+                                <input type="text" id="manual-dest-name" placeholder="Napr. Prekladisko Ostrava" oninput="updateAll()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="manual-km-input" class="text-sm font-semibold text-slate-700">Vzdialenosť trasy v km</label>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="number" id="manual-km-input" value="250" min="5" max="5000" oninput="syncManualKm('input')" class="w-24 text-right font-bold text-slate-900 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-base focus:ring-2 focus:ring-blue-600 outline-none">
+                                    <span class="text-sm font-bold text-slate-500">km</span>
+                                </div>
+                            </div>
+                            <input type="range" id="manual-km-slider" min="5" max="2500" step="5" value="250" oninput="syncManualKm('slider')" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Informačný panel trasy a interaktívna SVG mapa -->
+                    <div class="mt-5 bg-slate-900 text-white rounded-xl p-4 border border-slate-800 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="route-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                                    Čaká sa na výber miest A a B
+                                </span>
+                                <span id="air-km-info" class="text-xs text-slate-400"></span>
+                            </div>
+                            <div class="flex items-baseline gap-2 bg-slate-800 px-3.5 py-1.5 rounded-lg border border-slate-700">
+                                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Vzdialenosť:</span>
+                                <span id="route-distance-display" class="text-lg font-extrabold text-blue-400">0 km</span>
+                            </div>
+                        </div>
+
+                        <!-- Upozornenie pre colný režim (Ukrajina) -->
+                        <div id="customs-notice" class="hidden bg-blue-500/15 border border-blue-400/40 rounded-lg p-3 text-xs text-blue-100 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-blue-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                            <div>
+                                <strong class="text-blue-300">Medzinárodná preprava mimo EÚ (Ukrajina):</strong> Do kalkulácie bol automaticky zahrnutý poplatok za colné odbavenie T1/EX-A (+85,00 €) a odhadované hraničné zdržanie (+4 hod).
+                            </div>
+                        </div>
+
+                        <!-- Upozornenie pri rovnakom meste -->
+                        <div id="same-city-notice" class="hidden bg-sky-500/15 border border-sky-400/40 rounded-lg p-2.5 text-xs text-sky-100 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                            <span><strong>Vnútromestská preprava:</strong> Bod A a Bod B sú v rovnakom meste. Počíta sa minimálny mestský rozvoz <strong>15 km</strong>.</span>
+                        </div>
+
+                        <!-- SVG Mapa regiónu SK / CZ / PL / UA -->
+                        <div id="svg-map-container" class="relative bg-slate-950 rounded-lg border border-slate-800 overflow-hidden h-52 sm:h-60">
+                            <svg id="route-svg-map" viewBox="0 0 600 260" class="w-full h-full">
+                                <defs>
+                                    <pattern id="map-grid" width="30" height="30" patternUnits="userSpaceOnUse">
+                                        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e293b" stroke-width="0.7"/>
+                                    </pattern>
+                                    <linearGradient id="line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#38bdf8" />
+                                        <stop offset="100%" stop-color="#3b82f6" />
+                                    </linearGradient>
+                                </defs>
+                                <rect width="600" height="260" fill="url(#map-grid)" />
+
+                                <!-- Orientačné hranice regiónu SK, CZ, PL, UA -->
+                                <path d="M 40,125 L 95,82 L 155,35 L 295,32 L 355,75 L 565,85 L 575,195 L 445,225 L 325,180 L 245,195 L 155,175 L 65,160 Z" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+
+                                <!-- Referenčné mestá na pozadí -->
+                                <g id="map-reference-cities" fill="#475569" font-size="8.5" font-family="Inter, sans-serif"></g>
+
+                                <!-- Trasa A -> B -->
+                                <path id="map-route-glow" d="" fill="none" stroke="#3b82f6" stroke-width="6" stroke-opacity="0.25" stroke-linecap="round" />
+                                <path id="map-route-path" d="" fill="none" stroke="url(#line-grad)" stroke-width="2.5" stroke-dasharray="6,4" stroke-linecap="round" />
+
+                                <!-- Značka A -->
+                                <g id="map-marker-a" class="hidden">
+                                    <circle cx="0" cy="0" r="8" fill="#38bdf8" fill-opacity="0.28" />
+                                    <circle cx="0" cy="0" r="4.5" fill="#38bdf8" stroke="#090d16" stroke-width="1.5" />
+                                    <rect id="map-tag-a-bg" x="8" y="-12" width="90" height="17" rx="4" fill="#0f172a" fill-opacity="0.92" stroke="#38bdf8" stroke-width="0.9" />
+                                    <text id="map-tag-a-text" x="13" y="-1" fill="#e0f2fe" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">A</text>
+                                </g>
+
+                                <!-- Značka B -->
+                                <g id="map-marker-b" class="hidden">
+                                    <circle cx="0" cy="0" r="9" fill="#3b82f6" fill-opacity="0.32" />
+                                    <circle cx="0" cy="0" r="5" fill="#3b82f6" stroke="#090d16" stroke-width="1.5" />
+                                    <rect id="map-tag-b-bg" x="8" y="-12" width="90" height="17" rx="4" fill="#0f172a" fill-opacity="0.92" stroke="#3b82f6" stroke-width="0.9" />
+                                    <text id="map-tag-b-text" x="13" y="-1" fill="#dbeafe" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">B</text>
+                                </g>
+                            </svg>
+
+                            <!-- Overlay pokyn ak ešte nie sú vybrané obe mestá -->
+                            <div id="map-placeholder-overlay" class="absolute inset-0 bg-slate-950/75 backdrop-blur-[1px] flex flex-col items-center justify-center text-center p-4">
+                                <svg class="w-6 h-6 text-blue-400 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <p class="text-xs font-semibold text-slate-200">Vyberte krajinu a mesto pre Bod A aj Bod B</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Vzdialenosť v km a trasa sa automaticky vykreslia na mape</p>
+                            </div>
+
+                            <div class="absolute bottom-2 left-3 text-[10px] text-slate-500 font-mono">
+                                Región: Slovensko • Česko • Poľsko • Ukrajina (GPS WGS84)
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- KROK 3: Hmotnosť a rozmery nákladu -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center text-sm font-extrabold">3</span>
+                            Hmotnosť a rozmery nákladu
+                        </h2>
+                        <button type="button" onclick="addCargoItem()" class="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            <span>+ Pridať položku nákladu</span>
+                        </button>
+                    </div>
+
+                    <!-- Formulár pridania položky -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-5">
+                                <label for="new-item-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Názov položky</label>
+                                <input type="text" id="new-item-name" value="" placeholder="Názov položky" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="new-item-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Počet (ks)</label>
+                                <input type="number" id="new-item-qty" value="1" min="1" max="500" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="new-item-weight" class="block text-[11px] font-semibold text-slate-600 mb-1">Hmotnosť 1 ks</label>
+                                <input type="number" id="new-item-weight" value="0" min="0" step="any" max="60000" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="new-item-unit" class="block text-[11px] font-semibold text-slate-600 mb-1">Jednotka</label>
+                                <select id="new-item-unit" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 outline-none">
+                                    <option value="kg" selected>kg</option>
+                                    <option value="t">t (tony)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div class="sm:col-span-3">
+                                <label for="new-item-length" class="block text-[11px] font-semibold text-slate-600 mb-1">Dĺžka (cm)</label>
+                                <input type="number" id="new-item-length" value="0" min="0" max="2000" oninput="onDimensionsInput()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="new-item-width" class="block text-[11px] font-semibold text-slate-600 mb-1">Šírka (cm)</label>
+                                <input type="number" id="new-item-width" value="0" min="0" max="500" oninput="onDimensionsInput()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="new-item-height" class="block text-[11px] font-semibold text-slate-600 mb-1">Výška (cm)</label>
+                                <input type="number" id="new-item-height" value="0" min="0" max="500" oninput="onDimensionsInput()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label for="new-item-volume-m3" class="block text-[11px] font-semibold text-slate-600 mb-1">Objem 1 ks (m³)</label>
+                                <input type="number" id="new-item-volume-m3" value="0" min="0" step="0.01" max="200" oninput="onDirectVolumeInput()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-600 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Zoznam pridaných položiek (začína úplne prázdny) -->
+                    <div id="cargo-items-list" class="space-y-2.5 mb-5"></div>
+
+                    <!-- Ukazovatele kapacity -->
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-700 uppercase tracking-wider">Vyťaženie kapacity vozidla</span>
+                            <span id="capacity-vehicle-name" class="font-semibold text-slate-500">Nákladné auto (kamión)</span>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Celková hmotnosť: <strong id="total-weight-text" class="text-slate-900">0 kg</strong> / <span id="max-weight-text">24 000 kg</span></span>
+                                <span id="weight-pct-text" class="font-bold text-slate-900">0 %</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div id="weight-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Celkový objem: <strong id="total-volume-text" class="text-slate-900">0,00 m³</strong> / <span id="max-volume-text">90 m³</span></span>
+                                <span id="volume-pct-text" class="font-bold text-slate-900">0 %</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div id="volume-progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-200 flex flex-wrap justify-between gap-2 text-xs text-slate-600">
+                            <span>Objemová hmotnosť: <strong id="volumetric-weight-text" class="text-slate-800">0 kg</strong></span>
+                            <span>Účtovateľná hmotnosť: <strong id="chargeable-weight-text" class="text-blue-700">0 kg</strong></span>
+                        </div>
+
+                        <!-- Upozornenie pri preťažení -->
+                        <div id="overload-warning" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-3 text-xs flex items-start gap-2">
+                            <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                            <span id="overload-warning-msg">Prekročená maximálna kapacita zvoleného vozidla!</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- KROK 4: Dodatočné podmienky prepravy -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2.5 mb-4">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-blue-400 flex items-center justify-center text-sm font-extrabold">4</span>
+                        Dodatočné podmienky prepravy
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <!-- Krehký náklad -->
+                        <label class="cursor-pointer relative flex flex-col justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 transition bg-white has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/40">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/></svg>
+                                </div>
+                                <input type="checkbox" id="cond-fragile" onchange="updateAll()" class="w-5 h-5 accent-blue-600 rounded cursor-pointer">
+                            </div>
+                            <div class="mt-3">
+                                <div class="font-bold text-sm text-slate-900">Krehký náklad</div>
+                                <p class="text-xs text-slate-500 mt-0.5">Špeciálna fixácia a pripoistenie</p>
+                                <span class="inline-block mt-2 text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">+15 % k sadzbe</span>
+                            </div>
+                        </label>
+
+                        <!-- Teplotný režim -->
+                        <label class="cursor-pointer relative flex flex-col justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-sky-400 transition bg-white has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50/40">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                                </div>
+                                <input type="checkbox" id="cond-temp" onchange="toggleTempOptions()" class="w-5 h-5 accent-sky-600 rounded cursor-pointer">
+                            </div>
+                            <div class="mt-3">
+                                <div class="font-bold text-sm text-slate-900">Teplotný režim</div>
+                                <p class="text-xs text-slate-500 mt-0.5">Chladiarenská / mraziarenská skriňa</p>
+                                <span class="inline-block mt-2 text-xs font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">+25 % až +30 %</span>
+                            </div>
+                        </label>
+
+                        <!-- Naliehavosť -->
+                        <label class="cursor-pointer relative flex flex-col justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-rose-400 transition bg-white has-[:checked]:border-rose-600 has-[:checked]:bg-rose-50/40">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="w-9 h-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                                <input type="checkbox" id="cond-express" onchange="updateAll()" class="w-5 h-5 accent-rose-600 rounded cursor-pointer">
+                            </div>
+                            <div class="mt-3">
+                                <div class="font-bold text-sm text-slate-900">Naliehavá preprava</div>
+                                <p class="text-xs text-slate-500 mt-0.5">Expresný odjazd a prioritné doručenie</p>
+                                <span class="inline-block mt-2 text-xs font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-md">+35 % k sadzbe</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Podrobné nastavenie teplotného rozsahu -->
+                    <div id="temp-options-box" class="hidden mt-4 p-4 rounded-xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs font-semibold text-sky-900">
+                            Zvoľte požadovaný teplotný rozsah chladiacej jednotky:
+                        </div>
+                        <select id="temp-mode-select" onchange="updateAll()" class="px-3 py-2 bg-white border border-sky-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-sky-600 outline-none">
+                            <option value="chilled">Chladenie (+2 °C až +8 °C) — príplatok +25 % (+2,2 l/100 km)</option>
+                            <option value="frozen">Mrazenie (-18 °C až -25 °C) — príplatok +30 % (+3,8 l/100 km)</option>
+                        </select>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PRAVÝ STĹPEC (5/12): Súhrn výsledkov -->
+            <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-5 print-full">
+                <div class="bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-800 overflow-hidden">
+                    <!-- Hlavička ceny -->
+                    <div class="p-5 sm:p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border-b border-slate-800">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Odhadovaná cena prepravy</span>
+                            <span id="summary-vehicle-pill" class="text-xs font-semibold bg-slate-800 text-slate-200 px-2.5 py-1 rounded-full border border-slate-700">Nákladné auto (kamión)</span>
+                        </div>
+
+                        <div class="flex items-baseline justify-between gap-2 mt-2">
+                            <div>
+                                <div id="res-price-net" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">0,00 €</div>
+                                <div class="text-xs text-slate-400 mt-1">bez DPH • S DPH (23 %): <strong id="res-price-gross" class="text-slate-200">0,00 €</strong></div>
+                            </div>
+                            <div class="text-right">
+                                <span id="res-price-per-km" class="text-xs font-bold text-blue-300 bg-blue-500/15 px-2.5 py-1 rounded-lg border border-blue-400/25">0,00 €/km</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-800/90 text-xs text-slate-300 flex items-center justify-between gap-2">
+                            <span id="res-route-label" class="truncate font-medium">Trasa zatiaľ nebola zvolená</span>
+                            <span id="res-distance-pill" class="shrink-0 font-bold text-blue-400">0 km</span>
+                        </div>
+                    </div>
+
+                    <!-- Spotreba a Čas jazdy -->
+                    <div class="grid grid-cols-2 divide-x divide-slate-800 bg-slate-950/60 border-b border-slate-800">
+                        <div class="p-4 sm:p-5">
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400 font-semibold mb-1">
+                                <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>
+                                <span>Spotreba paliva / energie</span>
+                            </div>
+                            <div id="res-fuel-total" class="text-xl sm:text-2xl font-extrabold text-white">0,0 l</div>
+                            <div id="res-fuel-avg" class="text-[11px] text-slate-400 mt-1">Priemer: 0,0 l / 100 km</div>
+                            <div class="mt-2 inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                                <span id="res-co2-total">0 kg CO₂</span>
+                            </div>
+                        </div>
+
+                        <div class="p-4 sm:p-5">
+                            <div class="flex items-center gap-1.5 text-xs text-slate-400 font-semibold mb-1">
+                                <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                <span>Celkový čas prepravy</span>
+                            </div>
+                            <div id="res-time-total" class="text-xl sm:text-2xl font-extrabold text-white">0 h 0 min</div>
+                            <div id="res-time-driving" class="text-[11px] text-slate-400 mt-1">Čistá jazda: 0 h 0 min</div>
+                            <div id="res-time-breaks" class="mt-2 text-[11px] text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-md truncate" title="Povinné prestávky a zdržania">
+                                Bez prestávok
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Podrobný rozpis -->
+                    <div class="p-5 sm:p-6 bg-white text-slate-800 space-y-4">
+                        <div>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">Podrobný rozpis ceny</h3>
+                            <ul class="space-y-2 text-sm">
+                                <li class="flex justify-between text-slate-600">
+                                    <span>Základná sadzba (<span id="bd-km-val">0</span> km)</span>
+                                    <span id="bd-base-val" class="font-semibold text-slate-900">0,00 €</span>
+                                </li>
+                                <li class="flex justify-between text-slate-600">
+                                    <span>Príplatok za hmotnosť a objem</span>
+                                    <span id="bd-load-val" class="font-semibold text-slate-900">0,00 €</span>
+                                </li>
+                                <li class="flex justify-between text-slate-600">
+                                    <span>Mýto a dopravná infraštruktúra</span>
+                                    <span id="bd-toll-val" class="font-semibold text-slate-900">0,00 €</span>
+                                </li>
+                                <li id="bd-customs-item" class="hidden flex justify-between text-blue-800 bg-blue-50 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                                    <span>Colné odbavenie a deklarácia (UA)</span>
+                                    <span id="bd-customs-val">+85,00 €</span>
+                                </li>
+                                <li id="bd-conditions-item" class="hidden flex justify-between text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg text-xs font-semibold">
+                                    <span id="bd-conditions-label">Doplnkové podmienky</span>
+                                    <span id="bd-conditions-val">+0,00 €</span>
+                                </li>
+                                <li class="flex justify-between text-slate-500 text-xs pt-2 border-t border-slate-100">
+                                    <span>Poistenie CMR a manipulačný poplatok</span>
+                                    <span id="bd-admin-val" class="font-semibold text-slate-700">0,00 €</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Odhad doručenia -->
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-bold text-slate-800">Harmonogram a prestávky (ES 561/2006):</span>
+                                <span id="eta-tag" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">--</span>
+                            </div>
+                            <p id="eta-summary-text">Zvoľte trasu a položky nákladu pre výpočet presného harmonogramu.</p>
+                        </div>
+
+                        <!-- Akčné tlačidlá -->
+                        <div class="pt-1 space-y-2.5 no-print">
+                            <button type="button" onclick="openOrderModal()" class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                                <span>Objednať túto prepravu</span>
+                            </button>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="openSaveHistoryModal()" class="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                                    <span>Uložiť do histórie</span>
+                                </button>
+                                <button type="button" onclick="openExportModal(null)" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                                    <span>Exportovať rozpočet</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="copyQuoteText(null)" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                                    <span>Kopírovať text</span>
+                                </button>
+                                <button type="button" onclick="triggerProfessionalPrint(null)" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                                    <span>Tlačiť / PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEKCIA HISTÓRIE ULOŽENÝCH VÝPOČTOV -->
+        <section id="history-section" class="mt-10 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 text-blue-400 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">História uložených výpočtov</h2>
+                            <span id="history-count-pill" class="text-xs font-extrabold bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded-full">0</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Uložené kalkulácie zostávajú v prehliadači. Označte 2 položky pre ich priame porovnanie.</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-compare-selected" onclick="openCompareModal()" disabled class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-400 text-white transition flex items-center gap-1.5 shadow-sm">
+                        <span>Porovnať vybrané (<span id="compare-selected-count">0</span>/2)</span>
+                    </button>
+
+                    <div id="clear-history-wrapper" class="relative">
+                        <button type="button" id="btn-clear-history-init" onclick="toggleClearHistoryConfirm(true)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition hidden">
+                            Vymazať celú históriu
+                        </button>
+                        <div id="clear-history-confirm-box" class="hidden flex items-center gap-1.5 bg-rose-600 text-white px-2.5 py-1.5 rounded-xl text-xs shadow-md">
+                            <span class="font-semibold">Naozaj zmazať?</span>
+                            <button type="button" onclick="confirmClearAllHistory()" class="px-2 py-0.5 bg-white text-rose-700 font-extrabold rounded-lg hover:bg-rose-50">Áno</button>
+                            <button type="button" onclick="toggleClearHistoryConfirm(false)" class="px-2 py-0.5 bg-rose-800 text-white font-semibold rounded-lg hover:bg-rose-900">Nie</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="history-list-container" class="mt-5"></div>
+        </section>
+    </main>
+
+    <!-- MODÁLNE OKNO 1: Uloženie výpočtu -->
+    <div id="save-history-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-slate-900">Uložiť kalkuláciu do histórie</h3>
+                <button type="button" onclick="closeSaveHistoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold">✕</button>
+            </div>
+
+            <form onsubmit="submitSaveHistory(event)" class="space-y-4">
+                <div>
+                    <label for="history-custom-title" class="block text-xs font-semibold text-slate-700 mb-1">Vlastný názov alebo poznámka (voliteľné)</label>
+                    <input type="text" id="history-custom-title" placeholder="Napr. Klient ABC – Zberná linka Košice" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+                    <p class="text-[11px] text-slate-400 mt-1">Ak pole necháte prázdne, použije sa názov podľa trasy a času.</p>
+                </div>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
+                    <div class="flex justify-between"><span class="text-slate-500">Trasa:</span><strong id="save-modal-route" class="text-slate-900">--</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Vozidlo:</span><strong id="save-modal-vehicle" class="text-slate-900">--</strong></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Cena bez DPH / s DPH:</span><strong id="save-modal-price" class="text-blue-600 font-extrabold">--</strong></div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeSaveHistoryModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Zrušiť</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-md">Uložiť záznam</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODÁLNE OKNO 2: Export rozpočtu -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">Export prepravného rozpočtu</h3>
+                    <p id="export-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Vyberte formát exportu alebo skontrolujte náhľad cenovej ponuky</p>
+                </div>
+                <button type="button" onclick="closeExportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 font-bold">✕</button>
+            </div>
+
+            <div class="p-5 sm:p-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white">
+                <button type="button" onclick="exportBudgetCSV()" class="p-3.5 rounded-xl border-2 border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 hover:border-emerald-400 text-left transition">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-extrabold uppercase bg-emerald-600 text-white px-2 py-0.5 rounded">CSV / Excel</span>
+                    </div>
+                    <div class="font-bold text-xs text-slate-900">Export do CSV</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">UTF-8 BOM tabuľka položiek a cien</div>
+                </button>
+
+                <button type="button" onclick="exportBudgetJSON()" class="p-3.5 rounded-xl border-2 border-blue-200 bg-blue-50/50 hover:bg-blue-50 hover:border-blue-400 text-left transition">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-extrabold uppercase bg-blue-600 text-white px-2 py-0.5 rounded">JSON</span>
+                    </div>
+                    <div class="font-bold text-xs text-slate-900">Export do JSON</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Štruktúrovaný rozpočet pre ERP</div>
+                </button>
+
+                <button type="button" onclick="triggerProfessionalPrint(activeExportRecord)" class="p-3.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 text-left transition">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-extrabold uppercase bg-slate-900 text-white px-2 py-0.5 rounded">PDF / Tlač</span>
+                    </div>
+                    <div class="font-bold text-xs text-slate-900">Tlačový / PDF doklad</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Oficiálna cenová ponuka A4</div>
+                </button>
+
+                <button type="button" onclick="copyQuoteText(activeExportRecord)" class="p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-left transition">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-extrabold uppercase bg-slate-700 text-white px-2 py-0.5 rounded">Schránka</span>
+                    </div>
+                    <div class="font-bold text-xs text-slate-900">Kopírovať text</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Formátovaný textový prehľad</div>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 overflow-y-auto bg-slate-100 flex-grow">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Náhľad rozpočtu cenovej ponuky:</div>
+                <div id="export-preview-container" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm text-xs text-slate-800"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODÁLNE OKNO 3: Porovnanie 2 uložených výpočtov -->
+    <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+                <h3 class="text-lg font-extrabold">Porovnanie dvoch uložených kalkulácií</h3>
+                <button type="button" onclick="closeCompareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-bold">✕</button>
+            </div>
+            <div id="compare-modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- SKRYTÝ TLAČOVÝ HÁROK PRE PDF / TLAČ -->
+    <div id="budget-print-sheet" class="hidden bg-white text-slate-900 p-8 max-w-4xl mx-auto"></div>
+
+    <!-- MODÁLNE OKNO OBJEDNÁVKY -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-slate-900">Nezáväzná objednávka prepravy</h3>
+                <button type="button" onclick="closeOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold">✕</button>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5 mb-4">
+                <div class="flex justify-between"><span class="text-slate-500">Trasa:</span><strong id="modal-route" class="text-slate-900 text-right">--</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Vozidlo:</span><strong id="modal-vehicle" class="text-slate-900">--</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Cena bez DPH:</span><strong id="modal-price" class="text-blue-600 font-extrabold">--</strong></div>
+            </div>
+
+            <form onsubmit="submitOrderForm(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Názov firmy alebo meno *</label>
+                    <input type="text" required placeholder="Napr. Alfa Trade s.r.o." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+                        <input type="email" required placeholder="dispecing@firma.sk" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Telefón *</label>
+                        <input type="tel" required placeholder="+421 900 123 456" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label for="modal-date" class="block text-xs font-semibold text-slate-700 mb-1">Požadovaný dátum nakládky</label>
+                    <input type="date" id="modal-date" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Zrušiť</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-md">Odoslať dopyt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notifikačný toast -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs font-semibold flex items-center gap-2.5 no-print">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toast-message">Hotovo</span>
+    </div>
+
+    <!-- Pätička -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-10 text-xs text-slate-500 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>© 2026 <strong>LogiTrans SK</strong> • Inteligentný logistický kalkulátor (SK • CZ • PL • UA)</span>
+            <span>Výpočet prestávok vodiča podľa Nariadenia (ES) č. 561/2006</span>
+        </div>
+    </footer>
+
+    <!-- KOMPLETNÁ APLIKAČNÁ LOGIKA -->
+    <script>
+        'use strict';
+
+        /**
+         * 1. DATABÁZA 4 KRAJÍN (SK, CZ, PL, UA) S ABECEDNE ZORADENÝMI MESTAMI A GPS SÚRADNICAMI
+         */
+        const COUNTRIES_DATA = {
+            sk: {
+                name: 'Slovensko',
+                flag: '🇸🇰',
+                isEU: true,
+                cities: [
+                    { name: 'Banská Bystrica', lat: 48.7395, lon: 19.1535 },
+                    { name: 'Bratislava', lat: 48.1486, lon: 17.1077 },
+                    { name: 'Košice', lat: 48.7164, lon: 21.2611 },
+                    { name: 'Martin', lat: 49.0665, lon: 18.9240 },
+                    { name: 'Nitra', lat: 48.3061, lon: 18.0764 },
+                    { name: 'Poprad', lat: 49.0614, lon: 20.2980 },
+                    { name: 'Prešov', lat: 48.9984, lon: 21.2339 },
+                    { name: 'Trenčín', lat: 48.8945, lon: 18.0444 },
+                    { name: 'Trnava', lat: 48.3774, lon: 17.5872 },
+                    { name: 'Žilina', lat: 49.2231, lon: 18.7394 }
+                ]
+            },
+            cz: {
+                name: 'Česká republika',
+                flag: '🇨🇿',
+                isEU: true,
+                cities: [
+                    { name: 'Brno', lat: 49.1951, lon: 16.6068 },
+                    { name: 'České Budějovice', lat: 48.9745, lon: 14.4743 },
+                    { name: 'Hradec Králové', lat: 50.2104, lon: 15.8252 },
+                    { name: 'Jihlava', lat: 49.3961, lon: 15.5912 },
+                    { name: 'Liberec', lat: 50.7663, lon: 15.0543 },
+                    { name: 'Olomouc', lat: 49.5938, lon: 17.2509 },
+                    { name: 'Ostrava', lat: 49.8209, lon: 18.2625 },
+                    { name: 'Pardubice', lat: 50.0343, lon: 15.7812 },
+                    { name: 'Plzeň', lat: 49.7384, lon: 13.3736 },
+                    { name: 'Praha', lat: 50.0755, lon: 14.4378 },
+                    { name: 'Zlín', lat: 49.2244, lon: 17.6628 }
+                ]
+            },
+            pl: {
+                name: 'Poľsko',
+                flag: '🇵🇱',
+                isEU: true,
+                cities: [
+                    { name: 'Białystok', lat: 53.1325, lon: 23.1688 },
+                    { name: 'Gdańsk', lat: 54.3520, lon: 18.6466 },
+                    { name: 'Katowice', lat: 50.2649, lon: 19.0238 },
+                    { name: 'Kraków', lat: 50.0647, lon: 19.9450 },
+                    { name: 'Łódź', lat: 51.7592, lon: 19.4560 },
+                    { name: 'Lublin', lat: 51.2465, lon: 22.5684 },
+                    { name: 'Poznań', lat: 52.4064, lon: 16.9252 },
+                    { name: 'Rzeszów', lat: 50.0412, lon: 21.9991 },
+                    { name: 'Szczecin', lat: 53.4285, lon: 14.5528 },
+                    { name: 'Warszawa', lat: 52.2297, lon: 21.0122 },
+                    { name: 'Wrocław', lat: 51.1079, lon: 17.0385 }
+                ]
+            },
+            ua: {
+                name: 'Ukrajina',
+                flag: '🇺🇦',
+                isEU: false,
+                cities: [
+                    { name: 'Charkov', lat: 49.9935, lon: 36.2304 },
+                    { name: 'Dnipro', lat: 48.4647, lon: 35.0462 },
+                    { name: 'Ivano-Frankivsk', lat: 48.9226, lon: 24.7111 },
+                    { name: 'Kyjev', lat: 50.4501, lon: 30.5234 },
+                    { name: 'Ľvov', lat: 49.8397, lon: 24.0297 },
+                    { name: 'Odesa', lat: 46.4825, lon: 30.7233 },
+                    { name: 'Užhorod', lat: 48.6208, lon: 22.2879 },
+                    { name: 'Vinnycja', lat: 49.2331, lon: 28.4682 },
+                    { name: 'Záporožie', lat: 47.8388, lon: 35.1396 },
+                    { name: 'Žytomyr', lat: 50.2547, lon: 28.6587 }
+                ]
+            }
+        };
+
+        /**
+         * 2. PARAMETRE DOPRAVNÝCH PROSTRIEDKOV
+         */
+        const VEHICLE_CONFIG = {
+            van: {
+                id: 'van',
+                name: 'Skriňová dodávka (do 3,5 t)',
+                maxWeightKg: 1350,
+                maxVolumeM3: 15,
+                ratePerKm: 0.68,
+                tollPerKm: 0.04,
+                baseFuel100Km: 10.5,
+                loadFuelExtra: 2.8,
+                fuelUnit: 'l',
+                fuelLabel: 'l nafty',
+                co2Factor: 2.68,
+                speedKmh: 82,
+                volumetricRatio: 250,
+                isRoad: true
+            },
+            truck: {
+                id: 'truck',
+                name: 'Nákladné auto (kamión)',
+                maxWeightKg: 24000,
+                maxVolumeM3: 90,
+                ratePerKm: 1.38,
+                tollPerKm: 0.24,
+                baseFuel100Km: 25.0,
+                loadFuelExtra: 9.5,
+                fuelUnit: 'l',
+                fuelLabel: 'l nafty',
+                co2Factor: 2.68,
+                speedKmh: 72,
+                volumetricRatio: 333,
+                isRoad: true
+            },
+            rail: {
+                id: 'rail',
+                name: 'Železničný vagón',
+                maxWeightKg: 60000,
+                maxVolumeM3: 140,
+                ratePerKm: 1.95,
+                tollPerKm: 0.12,
+                baseFuel100Km: 165.0,
+                loadFuelExtra: 75.0,
+                fuelUnit: 'kWh',
+                fuelLabel: 'kWh',
+                co2Factor: 0.14,
+                speedKmh: 52,
+                volumetricRatio: 400,
+                isRoad: false
+            }
+        };
+
+        /**
+         * 3. GLOBÁLNY STAV APLIKÁCIE (cargoItems začína úplne prázdne [])
+         */
+        const HISTORY_STORAGE_KEY = 'logitrans_sk_calculations_v3';
+        let savedHistory = [];
+        let selectedCompareIds = [];
+        let activeExportRecord = null;
+        let toastTimer = null;
+
+        let appState = {
+            vehicle: 'truck',
+            routeMode: 'cities',
+            cargoItems: []
+        };
+
+        /**
+         * 4. POMOCNÉ FORMÁTOVACIE FUNKCIE
+         */
+        function fmtCurrency(val) {
+            return val.toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+
+        function fmtNumber(val, decimals = 0) {
+            return val.toLocaleString('sk-SK', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+
+        function fmtDuration(totalMinutes) {
+            const mins = Math.max(0, Math.round(totalMinutes));
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${h} h ${m} min`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-message');
+            if (!box || !text) return;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3400);
+        }
+
+        function generateQuoteId() {
+            const rnd = Math.floor(1000 + Math.random() * 9000);
+            const el = document.getElementById('quote-number');
+            if (el) el.textContent = `LT-2026-${rnd}`;
+        }
+
+        /**
+         * 5. VÝBER KRAJÍN A MIEST (BOD A A BOD B)
+         */
+        function populateCountrySelect(selectEl) {
+            if (!selectEl) return;
+            selectEl.innerHTML = '';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.textContent = '-- Vyberte krajinu --';
+            selectEl.appendChild(defaultOpt);
+
+            Object.keys(COUNTRIES_DATA).forEach(code => {
+                const c = COUNTRIES_DATA[code];
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.textContent = `${c.flag} ${c.name}`;
+                selectEl.appendChild(opt);
+            });
+            selectEl.value = '';
+        }
+
+        function populateCitySelect(countrySelectId, citySelectId, selectedCityIndex = '') {
+            const countrySel = document.getElementById(countrySelectId);
+            const citySel = document.getElementById(citySelectId);
+            if (!countrySel || !citySel) return;
+
+            const code = countrySel.value;
+            citySel.innerHTML = '';
+
+            if (!code || !COUNTRIES_DATA[code]) {
+                const placeholderOpt = document.createElement('option');
+                placeholderOpt.value = '';
+                placeholderOpt.textContent = '-- Najprv vyberte krajinu --';
+                citySel.appendChild(placeholderOpt);
+                citySel.value = '';
+                citySel.disabled = true;
+                return;
+            }
+
+            const defaultCityOpt = document.createElement('option');
+            defaultCityOpt.value = '';
+            defaultCityOpt.textContent = '-- Vyberte mesto --';
+            citySel.appendChild(defaultCityOpt);
+
+            COUNTRIES_DATA[code].cities.forEach((city, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = city.name;
+                citySel.appendChild(opt);
+            });
+
+            citySel.disabled = false;
+            citySel.value = selectedCityIndex !== '' ? String(selectedCityIndex) : '';
+        }
+
+        function initCountrySelects() {
+            const originCountryEl = document.getElementById('originCountry');
+            const destCountryEl = document.getElementById('destCountry');
+
+            populateCountrySelect(originCountryEl);
+            populateCountrySelect(destCountryEl);
+
+            populateCitySelect('originCountry', 'originCity', '');
+            populateCitySelect('destCountry', 'destCity', '');
+        }
+
+        function onOriginCountryChange() {
+            populateCitySelect('originCountry', 'originCity', '');
+            updateAll();
+        }
+
+        function onDestCountryChange() {
+            populateCitySelect('destCountry', 'destCity', '');
+            updateAll();
+        }
+
+        function swapRoutePoints() {
+            if (appState.routeMode === 'manual') {
+                const aInput = document.getElementById('manual-origin-name');
+                const bInput = document.getElementById('manual-dest-name');
+                const tmp = aInput.value;
+                aInput.value = bInput.value;
+                bInput.value = tmp;
+                updateAll();
+                showToast('Body A a B boli prehodené.');
+                return;
+            }
+
+            const origCountryEl = document.getElementById('originCountry');
+            const origCityEl = document.getElementById('originCity');
+            const destCountryEl = document.getElementById('destCountry');
+            const destCityEl = document.getElementById('destCity');
+
+            const cA = origCountryEl.value;
+            const cityA = origCityEl.value;
+            const cB = destCountryEl.value;
+            const cityB = destCityEl.value;
+
+            origCountryEl.value = cB;
+            populateCitySelect('originCountry', 'originCity', cityB);
+
+            destCountryEl.value = cA;
+            populateCitySelect('destCountry', 'destCity', cityA);
+
+            updateAll();
+            showToast('Miesto nakládky a vykládky bolo vymenené.');
+        }
+
+        function setRouteMode(mode) {
+            appState.routeMode = mode;
+            const citiesPanel = document.getElementById('route-cities-panel');
+            const manualPanel = document.getElementById('route-manual-panel');
+            const btnCities = document.getElementById('btn-mode-cities');
+            const btnManual = document.getElementById('btn-mode-manual');
+
+            if (mode === 'cities') {
+                citiesPanel.classList.remove('hidden');
+                manualPanel.classList.add('hidden');
+                btnCities.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                btnManual.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                citiesPanel.classList.add('hidden');
+                manualPanel.classList.remove('hidden');
+                btnManual.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+                btnCities.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            }
+            updateAll();
+        }
+
+        function syncManualKm(source) {
+            const input = document.getElementById('manual-km-input');
+            const slider = document.getElementById('manual-km-slider');
+            let val = source === 'input' ? parseFloat(input.value) : parseFloat(slider.value);
+            if (isNaN(val) || val < 5) val = 5;
+            if (val > 5000) val = 5000;
+            input.value = val;
+            slider.value = Math.min(2500, val);
+            updateAll();
+        }
+
+        /**
+         * 6. HAVERSINOV VZOREC A INTERAKTÍVNA SVG MAPA
+         */
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const toRad = deg => (deg * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function projectGpsToSvg(lat, lon) {
+            const minLon = 12.0, maxLon = 37.5;
+            const minLat = 45.8, maxLat = 55.0;
+            const padX = 36, padY = 24;
+            const width = 600 - padX * 2;
+            const height = 260 - padY * 2;
+            const x = padX + ((lon - minLon) / (maxLon - minLon)) * width;
+            const y = padY + ((maxLat - lat) / (maxLat - minLat)) * height;
+            return {
+                x: Math.max(20, Math.min(580, x)),
+                y: Math.max(18, Math.min(242, y))
+            };
+        }
+
+        function renderReferenceCitiesOnMap() {
+            const group = document.getElementById('map-reference-cities');
+            if (!group) return;
+            const anchors = [
+                { name: 'Bratislava', lat: 48.1486, lon: 17.1077 },
+                { name: 'Košice', lat: 48.7164, lon: 21.2611 },
+                { name: 'Praha', lat: 50.0755, lon: 14.4378 },
+                { name: 'Warszawa', lat: 52.2297, lon: 21.0122 },
+                { name: 'Ľvov', lat: 49.8397, lon: 24.0297 },
+                { name: 'Kyjev', lat: 50.4501, lon: 30.5234 }
+            ];
+            group.innerHTML = anchors.map(pt => {
+                const pos = projectGpsToSvg(pt.lat, pt.lon);
+                return `
+                    <g transform="translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})">
+                        <circle cx="0" cy="0" r="2" fill="#475569" />
+                        <text x="4" y="3">${pt.name}</text>
+                    </g>
+                `;
+            }).join('');
+        }
+
+        function getRouteData() {
+            const veh = VEHICLE_CONFIG[appState.vehicle];
+            const detourFactor = veh.isRoad ? 1.28 : 1.35;
+
+            if (appState.routeMode === 'manual') {
+                const km = Math.max(5, parseFloat(document.getElementById('manual-km-input').value) || 0);
+                const nameA = document.getElementById('manual-origin-name').value.trim() || 'Bod A';
+                const nameB = document.getElementById('manual-dest-name').value.trim() || 'Bod B';
+                return {
+                    isReady: true,
+                    originLabel: nameA,
+                    destLabel: nameB,
+                    routeTitle: `${nameA} → ${nameB}`,
+                    distanceKm: Math.round(km),
+                    airKm: null,
+                    isInternational: false,
+                    hasUkraine: false,
+                    isSameCity: false,
+                    cityA: null,
+                    cityB: null
+                };
+            }
+
+            const cA = document.getElementById('originCountry').value;
+            const idxA = document.getElementById('originCity').value;
+            const cB = document.getElementById('destCountry').value;
+            const idxB = document.getElementById('destCity').value;
+
+            const countryA = cA ? COUNTRIES_DATA[cA] : null;
+            const countryB = cB ? COUNTRIES_DATA[cB] : null;
+            const cityA = (countryA && idxA !== '') ? countryA.cities[parseInt(idxA, 10)] : null;
+            const cityB = (countryB && idxB !== '') ? countryB.cities[parseInt(idxB, 10)] : null;
+
+            document.getElementById('origin-gps-label').textContent = cityA
+                ? `${cityA.lat.toFixed(2)}°N, ${cityA.lon.toFixed(2)}°E`
+                : '--°N, --°E';
+            document.getElementById('dest-gps-label').textContent = cityB
+                ? `${cityB.lat.toFixed(2)}°N, ${cityB.lon.toFixed(2)}°E`
+                : '--°N, --°E';
+
+            if (!cityA || !cityB) {
+                return {
+                    isReady: false,
+                    originLabel: cityA ? `${cityA.name} (${cA.toUpperCase()})` : 'Bod A nevybraný',
+                    destLabel: cityB ? `${cityB.name} (${cB.toUpperCase()})` : 'Bod B nevybraný',
+                    routeTitle: 'Trasa zatiaľ nebola zvolená',
+                    distanceKm: 0,
+                    airKm: 0,
+                    isInternational: false,
+                    hasUkraine: false,
+                    isSameCity: false,
+                    cityA,
+                    cityB
+                };
+            }
+
+            const isSameCity = (cA === cB && idxA === idxB);
+            const isInternational = (cA !== cB);
+            const hasUkraine = (cA === 'ua' || cB === 'ua');
+
+            let airKm = 0;
+            let roadKm = 15;
+
+            if (!isSameCity) {
+                airKm = haversineKm(cityA.lat, cityA.lon, cityB.lat, cityB.lon);
+                roadKm = Math.max(15, Math.round(airKm * detourFactor));
+            }
+
+            return {
+                isReady: true,
+                originLabel: `${cityA.name} (${cA.toUpperCase()})`,
+                destLabel: `${cityB.name} (${cB.toUpperCase()})`,
+                routeTitle: `${cityA.name} (${cA.toUpperCase()}) → ${cityB.name} (${cB.toUpperCase()})`,
+                distanceKm: roadKm,
+                airKm: Math.round(airKm),
+                isInternational,
+                hasUkraine,
+                isSameCity,
+                cityA,
+                cityB
+            };
+        }
+
+        function updateRouteMapAndBadges(route) {
+            const badge = document.getElementById('route-status-badge');
+            const airInfo = document.getElementById('air-km-info');
+            const distDisp = document.getElementById('route-distance-display');
+            const customsNotice = document.getElementById('customs-notice');
+            const sameCityNotice = document.getElementById('same-city-notice');
+            const overlay = document.getElementById('map-placeholder-overlay');
+            const markerA = document.getElementById('map-marker-a');
+            const markerB = document.getElementById('map-marker-b');
+            const routePath = document.getElementById('map-route-path');
+            const routeGlow = document.getElementById('map-route-glow');
+
+            distDisp.textContent = `${fmtNumber(route.distanceKm)} km`;
+
+            if (!route.isReady) {
+                badge.textContent = 'Čaká sa na výber miest A a B';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+                airInfo.textContent = '';
+                customsNotice.classList.add('hidden');
+                sameCityNotice.classList.add('hidden');
+                overlay.classList.remove('hidden');
+                markerA.classList.add('hidden');
+                markerB.classList.add('hidden');
+                routePath.setAttribute('d', '');
+                routeGlow.setAttribute('d', '');
+                return;
+            }
+
+            if (appState.routeMode === 'manual') {
+                badge.textContent = 'Vlastná vzdialenosť (manuálne)';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                airInfo.textContent = '';
+                customsNotice.classList.add('hidden');
+                sameCityNotice.classList.add('hidden');
+                overlay.classList.remove('hidden');
+                overlay.querySelector('p.text-xs').textContent = `Manuálne zadaná trasa: ${route.routeTitle}`;
+                overlay.querySelector('p.text-\\[11px\\]').textContent = `Prepravná vzdialenosť: ${fmtNumber(route.distanceKm)} km`;
+                markerA.classList.add('hidden');
+                markerB.classList.add('hidden');
+                routePath.setAttribute('d', '');
+                routeGlow.setAttribute('d', '');
+                return;
+            }
+
+            overlay.classList.add('hidden');
+            overlay.querySelector('p.text-xs').textContent = 'Vyberte krajinu a mesto pre Bod A aj Bod B';
+            overlay.querySelector('p.text-\\[11px\\]').textContent = 'Vzdialenosť v km a trasa sa automaticky vykreslia na mape';
+
+            if (route.hasUkraine) {
+                badge.textContent = 'Medzinárodná mimo EÚ (Colný režim UA)';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/40';
+            } else if (route.isInternational) {
+                badge.textContent = 'Medzinárodná preprava v rámci EÚ';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+            } else {
+                badge.textContent = 'Vnútroštátna preprava';
+                badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            }
+
+            airInfo.textContent = route.isSameCity ? '' : `(vzdušnou čiarou ${fmtNumber(route.airKm)} km)`;
+            customsNotice.classList.toggle('hidden', !route.hasUkraine);
+            sameCityNotice.classList.toggle('hidden', !route.isSameCity);
+
+            const pA = projectGpsToSvg(route.cityA.lat, route.cityA.lon);
+            const pB = projectGpsToSvg(route.cityB.lat, route.cityB.lon);
+
+            markerA.classList.remove('hidden');
+            markerB.classList.remove('hidden');
+            markerA.setAttribute('transform', `translate(${pA.x.toFixed(1)}, ${pA.y.toFixed(1)})`);
+            markerB.setAttribute('transform', `translate(${pB.x.toFixed(1)}, ${pB.y.toFixed(1)})`);
+
+            const labelA = `A: ${route.cityA.name}`;
+            const labelB = `B: ${route.cityB.name}`;
+            document.getElementById('map-tag-a-text').textContent = labelA;
+            document.getElementById('map-tag-b-text').textContent = labelB;
+            document.getElementById('map-tag-a-bg').setAttribute('width', Math.max(54, labelA.length * 5.6 + 10));
+            document.getElementById('map-tag-b-bg').setAttribute('width', Math.max(54, labelB.length * 5.6 + 10));
+
+            const flipA = pA.x > 460;
+            document.getElementById('map-tag-a-bg').setAttribute('x', flipA ? -(Math.max(54, labelA.length * 5.6 + 10) + 8) : 8);
+            document.getElementById('map-tag-a-text').setAttribute('x', flipA ? -(Math.max(54, labelA.length * 5.6 + 10) + 3) : 13);
+
+            const flipB = pB.x > 460;
+            document.getElementById('map-tag-b-bg').setAttribute('x', flipB ? -(Math.max(54, labelB.length * 5.6 + 10) + 8) : 8);
+            document.getElementById('map-tag-b-text').setAttribute('x', flipB ? -(Math.max(54, labelB.length * 5.6 + 10) + 3) : 13);
+
+            const midX = (pA.x + pB.x) / 2;
+            const midY = (pA.y + pB.y) / 2 - Math.min(36, Math.abs(pB.x - pA.x) * 0.14);
+            const pathD = `M ${pA.x.toFixed(1)} ${pA.y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${pB.x.toFixed(1)} ${pB.y.toFixed(1)}`;
+            routePath.setAttribute('d', pathD);
+            routeGlow.setAttribute('d', pathD);
+        }
+
+        /**
+         * 7. VÝBER DOPRAVNÉHO PROSTRIEDKU
+         */
+        function selectVehicle(vehId) {
+            if (!VEHICLE_CONFIG[vehId]) return;
+            appState.vehicle = vehId;
+
+            ['van', 'truck', 'rail'].forEach(id => {
+                const btn = document.getElementById(`veh-btn-${id}`);
+                const iconBox = btn.querySelector('.veh-icon');
+                if (id === vehId) {
+                    btn.className = 'vehicle-card text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between bg-blue-50/50 border-blue-600 ring-2 ring-blue-600/15';
+                    iconBox.className = 'w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center veh-icon';
+                } else {
+                    btn.className = 'vehicle-card text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between bg-white border-slate-200 hover:border-slate-300';
+                    iconBox.className = 'w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center veh-icon';
+                }
+            });
+
+            updateAll();
+        }
+
+        /**
+         * 8. SPRÁVA POLOŽIEK NÁKLADU (ČISTÝ NÁKLAD BEZ PREDVYPLNENÝCH POLOŽIEK)
+         */
+        function onDimensionsInput() {
+            const l = Math.max(0, parseFloat(document.getElementById('new-item-length').value) || 0);
+            const w = Math.max(0, parseFloat(document.getElementById('new-item-width').value) || 0);
+            const h = Math.max(0, parseFloat(document.getElementById('new-item-height').value) || 0);
+            const volM3 = (l * w * h) / 1000000;
+            document.getElementById('new-item-volume-m3').value = volM3 > 0 ? volM3.toFixed(2) : '0';
+        }
+
+        function onDirectVolumeInput() {
+            const volM3 = Math.max(0, parseFloat(document.getElementById('new-item-volume-m3').value) || 0);
+            if (volM3 > 0) {
+                document.getElementById('new-item-length').value = '0';
+                document.getElementById('new-item-width').value = '0';
+                document.getElementById('new-item-height').value = '0';
+            }
+        }
+
+        function addCargoItem() {
+            const nameInput = document.getElementById('new-item-name');
+            const name = nameInput.value.trim() || 'Položka nákladu';
+            const qty = Math.max(1, parseInt(document.getElementById('new-item-qty').value, 10) || 1);
+            const rawWeight = Math.max(0, parseFloat(document.getElementById('new-item-weight').value) || 0);
+            const unit = document.getElementById('new-item-unit').value;
+            const weightKg = unit === 't' ? Math.round(rawWeight * 1000) : Math.round(rawWeight);
+
+            const lengthCm = Math.max(0, parseInt(document.getElementById('new-item-length').value, 10) || 0);
+            const widthCm = Math.max(0, parseInt(document.getElementById('new-item-width').value, 10) || 0);
+            const heightCm = Math.max(0, parseInt(document.getElementById('new-item-height').value, 10) || 0);
+            const directVolumeM3 = Math.max(0, parseFloat(document.getElementById('new-item-volume-m3').value) || 0);
+
+            const unitVolumeM3 = (lengthCm > 0 && widthCm > 0 && heightCm > 0)
+                ? (lengthCm * widthCm * heightCm) / 1000000
+                : directVolumeM3;
+
+            appState.cargoItems.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                name,
+                qty,
+                weightKg,
+                lengthCm,
+                widthCm,
+                heightCm,
+                unitVolumeM3
+            });
+
+            nameInput.value = '';
+            document.getElementById('new-item-qty').value = '1';
+            document.getElementById('new-item-weight').value = '0';
+            document.getElementById('new-item-length').value = '0';
+            document.getElementById('new-item-width').value = '0';
+            document.getElementById('new-item-height').value = '0';
+            document.getElementById('new-item-volume-m3').value = '0';
+
+            renderCargoItems();
+            updateAll();
+            showToast(`Položka „${name}“ (${qty} ks) bola pridaná.`);
+        }
+
+        function removeCargoItem(id) {
+            appState.cargoItems = appState.cargoItems.filter(item => item.id !== id);
+            renderCargoItems();
+            updateAll();
+        }
+
+        function renderCargoItems() {
+            const listEl = document.getElementById('cargo-items-list');
+            if (!listEl) return;
+
+            if (appState.cargoItems.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-3">
+                        <p class="text-xs text-slate-600 font-medium">
+                            Zatiaľ neboli pridané žiadne položky nákladu. Kliknite na tlačidlo nižšie pre pridanie nákladu.
+                        </p>
+                        <button type="button" onclick="addCargoItem()" class="inline-flex items-center gap-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl transition shadow-sm">
+                            + Pridať položku nákladu
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = appState.cargoItems.map(item => {
+                const totalW = item.qty * item.weightKg;
+                const unitVol = item.unitVolumeM3 !== undefined
+                    ? item.unitVolumeM3
+                    : (item.lengthCm * item.widthCm * item.heightCm) / 1000000;
+                const totalV = item.qty * unitVol;
+                const dimLabel = (item.lengthCm > 0 && item.widthCm > 0 && item.heightCm > 0)
+                    ? `${item.lengthCm} × ${item.widthCm} × ${item.heightCm} cm`
+                    : `${fmtNumber(unitVol, 2)} m³ / ks`;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-slate-300 transition">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold bg-slate-900 text-blue-400 px-2 py-0.5 rounded-md">${item.qty}×</span>
+                                <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(item.name)}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                                <span>Rozmer / objem: <strong>${dimLabel}</strong> (${fmtNumber(totalV, 2)} m³)</span>
+                                <span>Hmotnosť: <strong>${fmtNumber(totalW)} kg</strong> (${fmtNumber(item.weightKg)} kg/ks)</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="removeCargoItem(${item.id})" title="Odstrániť položku" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 font-bold text-xs">
+                            ✕
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleTempOptions() {
+            const isChecked = document.getElementById('cond-temp').checked;
+            document.getElementById('temp-options-box').classList.toggle('hidden', !isChecked);
+            updateAll();
+        }
+
+        /**
+         * 9. HLAVNÝ VÝPOČET V REÁLNOM ČASE (CENA, SPOTREBA, EMISIE, ČAS A PRESTÁVKY ES 561/2006)
+         */
+        function computeCalculationSnapshot() {
+            const veh = VEHICLE_CONFIG[appState.vehicle];
+            const route = getRouteData();
+
+            let totalWeightKg = 0;
+            let totalVolumeM3 = 0;
+
+            appState.cargoItems.forEach(item => {
+                totalWeightKg += item.qty * item.weightKg;
+                const unitVol = item.unitVolumeM3 !== undefined
+                    ? item.unitVolumeM3
+                    : (item.lengthCm * item.widthCm * item.heightCm) / 1000000;
+                totalVolumeM3 += item.qty * unitVol;
+            });
+
+            const volumetricWeightKg = Math.round(totalVolumeM3 * veh.volumetricRatio);
+            const chargeableWeightKg = Math.max(totalWeightKg, volumetricWeightKg);
+
+            const weightRatio = totalWeightKg / veh.maxWeightKg;
+            const volumeRatio = totalVolumeM3 / veh.maxVolumeM3;
+            const loadFactor = Math.min(1.5, Math.max(weightRatio, volumeRatio));
+            const isOverloaded = weightRatio > 1 || volumeRatio > 1;
+
+            const isFragile = document.getElementById('cond-fragile').checked;
+            const isTemp = document.getElementById('cond-temp').checked;
+            const tempMode = document.getElementById('temp-mode-select').value;
+            const isExpress = document.getElementById('cond-express').checked;
+
+            const km = route.isReady ? route.distanceKm : 0;
+
+            let baseCost = 0;
+            let loadSurcharge = 0;
+            let tollCost = 0;
+            let customsCost = 0;
+            let conditionsCost = 0;
+            let adminCost = 0;
+            let netPrice = 0;
+            let grossPrice = 0;
+            let pricePerKm = 0;
+
+            let avgFuel100 = 0;
+            let totalFuel = 0;
+            let totalCo2Kg = 0;
+
+            let pureDriveMin = 0;
+            let mandatoryBreakMin = 0;
+            let dailyRestMin = 0;
+            let handlingMin = 0;
+            let borderDelayMin = 0;
+            let totalDurationMin = 0;
+            let breaksCount = 0;
+            let dailyRestsCount = 0;
+
+            const activeConditions = [];
+            let conditionMultiplier = 0;
+            if (isFragile) {
+                conditionMultiplier += 0.15;
+                activeConditions.push('Krehký náklad (+15 %)');
+            }
+            if (isTemp) {
+                if (tempMode === 'frozen') {
+                    conditionMultiplier += 0.30;
+                    activeConditions.push('Teplotný režim: Mrazenie (-18 °C) (+30 %)');
+                } else {
+                    conditionMultiplier += 0.25;
+                    activeConditions.push('Teplotný režim: Chladenie (+2 °C až +8 °C) (+25 %)');
+                }
+            }
+            if (isExpress) {
+                conditionMultiplier += 0.35;
+                activeConditions.push('Naliehavá / expresná preprava (+35 %)');
+            }
+
+            if (km > 0) {
+                baseCost = km * veh.ratePerKm;
+                loadSurcharge = baseCost * (Math.min(1.2, loadFactor) * 0.28);
+                tollCost = km * veh.tollPerKm * (route.isInternational ? 1.15 : 1.0);
+                customsCost = route.hasUkraine ? 85.0 : 0;
+
+                const subTotal = baseCost + loadSurcharge + tollCost;
+                conditionsCost = subTotal * conditionMultiplier;
+                adminCost = 18.0 + (isFragile ? 12.0 : 0);
+
+                netPrice = Math.max(45, subTotal + conditionsCost + customsCost + adminCost);
+                grossPrice = netPrice * 1.23;
+                pricePerKm = netPrice / km;
+
+                let tempFuelExtra = 0;
+                if (isTemp && veh.isRoad) {
+                    tempFuelExtra = tempMode === 'frozen' ? 3.8 : 2.2;
+                } else if (isTemp && !veh.isRoad) {
+                    tempFuelExtra = tempMode === 'frozen' ? 28.0 : 16.0;
+                }
+
+                avgFuel100 = veh.baseFuel100Km + (Math.min(1.2, loadFactor) * veh.loadFuelExtra) + tempFuelExtra;
+                totalFuel = (km / 100) * avgFuel100;
+                totalCo2Kg = totalFuel * veh.co2Factor;
+
+                // Výpočet času jazdy a povinných bezpečnostných prestávok vodiča podľa ES č. 561/2006
+                const effectiveSpeed = veh.speedKmh * (isExpress ? 1.08 : 1.0);
+                pureDriveMin = (km / effectiveSpeed) * 60;
+                handlingMin = totalWeightKg > 0 ? (veh.isRoad ? 45 : 120) : 0;
+                borderDelayMin = route.hasUkraine ? 240 : 0;
+
+                if (veh.isRoad) {
+                    const driveHours = pureDriveMin / 60;
+                    // Po každých 4,5 hodinách jazdy povinná prestávka 45 minút
+                    breaksCount = Math.floor(Math.max(0, driveHours - 0.01) / 4.5);
+                    mandatoryBreakMin = breaksCount * 45;
+
+                    // Po každých 9 hodinách jazdy povinný denný odpočinok 11 hodín (v 2-posádke pri exprese 9 h po 18 h)
+                    if (!isExpress) {
+                        dailyRestsCount = Math.floor(Math.max(0, driveHours - 0.01) / 9);
+                        dailyRestMin = dailyRestsCount * 11 * 60;
+                    } else {
+                        dailyRestsCount = Math.floor(Math.max(0, driveHours - 0.01) / 18);
+                        dailyRestMin = dailyRestsCount * 9 * 60;
+                    }
+                } else {
+                    breaksCount = Math.floor(km / 450);
+                    mandatoryBreakMin = breaksCount * 60;
+                }
+
+                totalDurationMin = pureDriveMin + mandatoryBreakMin + dailyRestMin + handlingMin + borderDelayMin;
+            }
+
+            return {
+                quoteNumber: document.getElementById('quote-number').textContent,
+                vehicleId: appState.vehicle,
+                vehicleName: veh.name,
+                fuelUnit: veh.fuelUnit,
+                fuelLabel: veh.fuelLabel,
+                routeMode: appState.routeMode,
+                originCountry: document.getElementById('originCountry').value,
+                originCity: document.getElementById('originCity').value,
+                destCountry: document.getElementById('destCountry').value,
+                destCity: document.getElementById('destCity').value,
+                manualOriginName: document.getElementById('manual-origin-name').value,
+                manualDestName: document.getElementById('manual-dest-name').value,
+                manualKm: document.getElementById('manual-km-input').value,
+                route,
+                cargoItems: JSON.parse(JSON.stringify(appState.cargoItems)),
+                totalWeightKg,
+                maxWeightKg: veh.maxWeightKg,
+                totalVolumeM3,
+                maxVolumeM3: veh.maxVolumeM3,
+                volumetricWeightKg,
+                chargeableWeightKg,
+                weightRatio,
+                volumeRatio,
+                isOverloaded,
+                conditions: {
+                    fragile: isFragile,
+                    temp: isTemp,
+                    tempMode,
+                    express: isExpress,
+                    labels: activeConditions
+                },
+                pricing: {
+                    baseCost,
+                    loadSurcharge,
+                    tollCost,
+                    customsCost,
+                    conditionsCost,
+                    adminCost,
+                    netPrice,
+                    grossPrice,
+                    pricePerKm
+                },
+                fuel: {
+                    avgFuel100,
+                    totalFuel,
+                    totalCo2Kg
+                },
+                time: {
+                    pureDriveMin,
+                    mandatoryBreakMin,
+                    dailyRestMin,
+                    handlingMin,
+                    borderDelayMin,
+                    totalDurationMin,
+                    breaksCount,
+                    dailyRestsCount
+                }
+            };
+        }
+
+        function updateAll() {
+            const snap = computeCalculationSnapshot();
+            updateRouteMapAndBadges(snap.route);
+
+            // Ukazovatele kapacity
+            document.getElementById('capacity-vehicle-name').textContent = snap.vehicleName;
+            document.getElementById('summary-vehicle-pill').textContent = snap.vehicleName;
+
+            const weightPct = Math.round(snap.weightRatio * 100);
+            const volumePct = Math.round(snap.volumeRatio * 100);
+
+            document.getElementById('total-weight-text').textContent = `${fmtNumber(snap.totalWeightKg)} kg`;
+            document.getElementById('max-weight-text').textContent = `${fmtNumber(snap.maxWeightKg)} kg`;
+            document.getElementById('weight-pct-text').textContent = `${weightPct} %`;
+            const wBar = document.getElementById('weight-progress-bar');
+            wBar.style.width = `${Math.min(100, weightPct)}%`;
+            wBar.className = `h-2 rounded-full transition-all duration-300 ${weightPct > 100 ? 'bg-rose-600' : (weightPct > 85 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+
+            document.getElementById('total-volume-text').textContent = `${fmtNumber(snap.totalVolumeM3, 2)} m³`;
+            document.getElementById('max-volume-text').textContent = `${fmtNumber(snap.maxVolumeM3)} m³`;
+            document.getElementById('volume-pct-text').textContent = `${volumePct} %`;
+            const vBar = document.getElementById('volume-progress-bar');
+            vBar.style.width = `${Math.min(100, volumePct)}%`;
+            vBar.className = `h-2 rounded-full transition-all duration-300 ${volumePct > 100 ? 'bg-rose-600' : (volumePct > 85 ? 'bg-amber-500' : 'bg-blue-600')}`;
+
+            document.getElementById('volumetric-weight-text').textContent = `${fmtNumber(snap.volumetricWeightKg)} kg`;
+            document.getElementById('chargeable-weight-text').textContent = `${fmtNumber(snap.chargeableWeightKg)} kg`;
+
+            const overloadBox = document.getElementById('overload-warning');
+            if (snap.isOverloaded) {
+                overloadBox.classList.remove('hidden');
+                const reasons = [];
+                if (weightPct > 100) reasons.push(`hmotnosť (${weightPct} %)`);
+                if (volumePct > 100) reasons.push(`objem (${volumePct} %)`);
+                document.getElementById('overload-warning-msg').textContent =
+                    `Prekročená maximálna kapacita zvoleného vozidla: ${reasons.join(' a ')}. Zvoľte väčší dopravný prostriedok.`;
+            } else {
+                overloadBox.classList.add('hidden');
+            }
+
+            // Pravý panel výsledkov
+            const km = snap.route.isReady ? snap.route.distanceKm : 0;
+            document.getElementById('res-route-label').textContent = snap.route.routeTitle;
+            document.getElementById('res-distance-pill').textContent = `${fmtNumber(km)} km`;
+
+            document.getElementById('res-price-net').textContent = fmtCurrency(snap.pricing.netPrice);
+            document.getElementById('res-price-gross').textContent = fmtCurrency(snap.pricing.grossPrice);
+            document.getElementById('res-price-per-km').textContent = `${fmtCurrency(snap.pricing.pricePerKm).replace(' €', '')} €/km`;
+
+            document.getElementById('res-fuel-total').textContent = `${fmtNumber(snap.fuel.totalFuel, 1)} ${snap.fuelLabel}`;
+            document.getElementById('res-fuel-avg').textContent = `Priemer: ${fmtNumber(snap.fuel.avgFuel100, 1)} ${snap.fuelUnit} / 100 km`;
+            document.getElementById('res-co2-total').textContent = `${fmtNumber(snap.fuel.totalCo2Kg, 1)} kg CO₂`;
+
+            document.getElementById('res-time-total').textContent = fmtDuration(snap.time.totalDurationMin);
+            document.getElementById('res-time-driving').textContent = `Čistá jazda: ${fmtDuration(snap.time.pureDriveMin)}`;
+
+            const breaksInfoParts = [];
+            if (snap.time.breaksCount > 0) breaksInfoParts.push(`${snap.time.breaksCount}× prestávka 45m`);
+            if (snap.time.dailyRestsCount > 0) breaksInfoParts.push(`${snap.time.dailyRestsCount}× denný odpočinok`);
+            if (snap.time.borderDelayMin > 0) breaksInfoParts.push(`+4 h hranica UA`);
+            if (snap.time.handlingMin > 0) breaksInfoParts.push(`+${snap.time.handlingMin}m nakládka/vykládka`);
+
+            document.getElementById('res-time-breaks').textContent = breaksInfoParts.length > 0
+                ? breaksInfoParts.join(' • ')
+                : 'Bez povinných prestávok';
+
+            // Rozpis ceny
+            document.getElementById('bd-km-val').textContent = fmtNumber(km);
+            document.getElementById('bd-base-val').textContent = fmtCurrency(snap.pricing.baseCost);
+            document.getElementById('bd-load-val').textContent = fmtCurrency(snap.pricing.loadSurcharge);
+            document.getElementById('bd-toll-val').textContent = fmtCurrency(snap.pricing.tollCost);
+            document.getElementById('bd-admin-val').textContent = fmtCurrency(snap.pricing.adminCost);
+
+            const customsRow = document.getElementById('bd-customs-item');
+            customsRow.classList.toggle('hidden', snap.pricing.customsCost <= 0);
+
+            const condRow = document.getElementById('bd-conditions-item');
+            if (snap.pricing.conditionsCost > 0) {
+                condRow.classList.remove('hidden');
+                document.getElementById('bd-conditions-label').textContent = snap.conditions.labels.join(', ');
+                document.getElementById('bd-conditions-val').textContent = `+${fmtCurrency(snap.pricing.conditionsCost)}`;
+            } else {
+                condRow.classList.add('hidden');
+            }
+
+            // Harmonogram a odhad doručenia
+            if (km > 0) {
+                const etaDate = new Date(Date.now() + snap.time.totalDurationMin * 60000);
+                const etaFormatted = etaDate.toLocaleString('sk-SK', {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                document.getElementById('eta-tag').textContent = `Cca ${etaFormatted}`;
+                document.getElementById('eta-summary-text').textContent =
+                    `Pri okamžitom odjazde dorazí zásielka v dĺžke ${fmtNumber(km)} km za ${fmtDuration(snap.time.totalDurationMin)} (vrátane povinných bezpečnostných prestávok podľa ES č. 561/2006).`;
+            } else {
+                document.getElementById('eta-tag').textContent = '--';
+                document.getElementById('eta-summary-text').textContent =
+                    'Zvoľte krajinu a mesto pre Bod A aj Bod B pre výpočet trasy, ceny a času jazdy.';
+            }
+        }
+
+        /**
+         * 10. HISTÓRIA VÝPOČTOV V LOCALSTORAGE, NAČÍTANIE SPÄŤ A POROVNANIE
+         */
+        function loadHistoryFromStorage() {
+            try {
+                const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+                savedHistory = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(savedHistory)) savedHistory = [];
+            } catch (e) {
+                savedHistory = [];
+            }
+            renderHistoryList();
+        }
+
+        function saveHistoryToStorage() {
+            try {
+                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(savedHistory));
+            } catch (e) {
+                showToast('Nepodarilo sa uložiť históriu do prehliadača.');
+            }
+            renderHistoryList();
+        }
+
+        function scrollToHistory() {
+            document.getElementById('history-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openSaveHistoryModal() {
+            const snap = computeCalculationSnapshot();
+            if (!snap.route.isReady || snap.route.distanceKm <= 0) {
+                showToast('Najprv vyberte trasu prepravy (Bod A a Bod B).');
+                return;
+            }
+            document.getElementById('history-custom-title').value = '';
+            document.getElementById('save-modal-route').textContent = `${snap.route.routeTitle} (${fmtNumber(snap.route.distanceKm)} km)`;
+            document.getElementById('save-modal-vehicle').textContent = snap.vehicleName;
+            document.getElementById('save-modal-price').textContent = `${fmtCurrency(snap.pricing.netPrice)} / ${fmtCurrency(snap.pricing.grossPrice)}`;
+            document.getElementById('save-history-modal').classList.remove('hidden');
+        }
+
+        function closeSaveHistoryModal() {
+            document.getElementById('save-history-modal').classList.add('hidden');
+        }
+
+        function submitSaveHistory(e) {
+            e.preventDefault();
+            const snap = computeCalculationSnapshot();
+            const customTitle = document.getElementById('history-custom-title').value.trim();
+            const nowStr = new Date().toLocaleString('sk-SK', {
+                day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            const record = {
+                id: 'hist_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                title: customTitle || `${snap.route.routeTitle} (${nowStr})`,
+                savedAt: nowStr,
+                snapshot: snap
+            };
+
+            savedHistory.unshift(record);
+            saveHistoryToStorage();
+            closeSaveHistoryModal();
+            showToast('Výpočet bol uložený do histórie.');
+        }
+
+        function loadHistoryRecordIntoCalculator(recordId) {
+            const record = savedHistory.find(r => r.id === recordId);
+            if (!record) return;
+            const s = record.snapshot;
+
+            selectVehicle(s.vehicleId || 'truck');
+            setRouteMode(s.routeMode || 'cities');
+
+            if (s.routeMode === 'manual') {
+                document.getElementById('manual-origin-name').value = s.manualOriginName || '';
+                document.getElementById('manual-dest-name').value = s.manualDestName || '';
+                document.getElementById('manual-km-input').value = s.manualKm || 250;
+                document.getElementById('manual-km-slider').value = Math.min(2500, s.manualKm || 250);
+            } else {
+                const origCountryEl = document.getElementById('originCountry');
+                const destCountryEl = document.getElementById('destCountry');
+                origCountryEl.value = s.originCountry || '';
+                populateCitySelect('originCountry', 'originCity', s.originCity !== undefined ? s.originCity : '');
+                destCountryEl.value = s.destCountry || '';
+                populateCitySelect('destCountry', 'destCity', s.destCity !== undefined ? s.destCity : '');
+            }
+
+            appState.cargoItems = Array.isArray(s.cargoItems) ? JSON.parse(JSON.stringify(s.cargoItems)) : [];
+            renderCargoItems();
+
+            document.getElementById('cond-fragile').checked = Boolean(s.conditions?.fragile);
+            document.getElementById('cond-temp').checked = Boolean(s.conditions?.temp);
+            document.getElementById('temp-mode-select').value = s.conditions?.tempMode || 'chilled';
+            document.getElementById('cond-express').checked = Boolean(s.conditions?.express);
+            toggleTempOptions();
+
+            if (s.quoteNumber) {
+                document.getElementById('quote-number').textContent = s.quoteNumber;
+            }
+
+            updateAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Načítaný výpočet: ${record.title}`);
+        }
+
+        function deleteHistoryRecord(recordId) {
+            savedHistory = savedHistory.filter(r => r.id !== recordId);
+            selectedCompareIds = selectedCompareIds.filter(id => id !== recordId);
+            saveHistoryToStorage();
+            showToast('Záznam bol odstránený z histórie.');
+        }
+
+        function toggleClearHistoryConfirm(showConfirm) {
+            document.getElementById('btn-clear-history-init').classList.toggle('hidden', showConfirm);
+            document.getElementById('clear-history-confirm-box').classList.toggle('hidden', !showConfirm);
+        }
+
+        function confirmClearAllHistory() {
+            savedHistory = [];
+            selectedCompareIds = [];
+            toggleClearHistoryConfirm(false);
+            saveHistoryToStorage();
+            showToast('Celá história výpočtov bola vymazaná.');
+        }
+
+        function toggleCompareSelection(recordId) {
+            if (selectedCompareIds.includes(recordId)) {
+                selectedCompareIds = selectedCompareIds.filter(id => id !== recordId);
+            } else {
+                if (selectedCompareIds.length >= 2) {
+                    selectedCompareIds.shift();
+                }
+                selectedCompareIds.push(recordId);
+            }
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('history-list-container');
+            const badgeHeader = document.getElementById('header-history-badge');
+            const pillSection = document.getElementById('history-count-pill');
+            const clearInitBtn = document.getElementById('btn-clear-history-init');
+            const compareBtn = document.getElementById('btn-compare-selected');
+            const compareCountSpan = document.getElementById('compare-selected-count');
+
+            const count = savedHistory.length;
+            badgeHeader.textContent = count;
+            pillSection.textContent = count;
+            compareCountSpan.textContent = selectedCompareIds.length;
+            compareBtn.disabled = selectedCompareIds.length !== 2;
+
+            if (count > 0) {
+                clearInitBtn.classList.remove('hidden');
+            } else {
+                clearInitBtn.classList.add('hidden');
+                document.getElementById('clear-history-confirm-box').classList.add('hidden');
+            }
+
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                        <p class="text-sm font-semibold text-slate-700">Zatiaľ nemáte uložené žiadne kalkulácie</p>
+                        <p class="text-xs text-slate-500 mt-1">Po výpočte trasy a nákladu kliknite na tlačidlo <strong>„Uložiť do histórie“</strong> v pravom paneli.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${savedHistory.map(rec => {
+                        const s = rec.snapshot;
+                        const isChecked = selectedCompareIds.includes(rec.id);
+                        return `
+                            <div class="p-4 rounded-xl border-2 transition ${isChecked ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'} flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-start justify-between gap-2">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCompareSelection('${rec.id}')" class="w-4 h-4 accent-blue-600 rounded cursor-pointer">
+                                            <span class="text-[11px] font-bold text-slate-500">Porovnať</span>
+                                        </label>
+                                        <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(rec.savedAt)}</span>
+                                    </div>
+
+                                    <h3 class="font-bold text-sm text-slate-900 mt-2">${escapeHtml(rec.title)}</h3>
+                                    <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(s.route.routeTitle)} • <strong>${fmtNumber(s.route.distanceKm)} km</strong></p>
+
+                                    <div class="mt-3 grid grid-cols-3 gap-2 bg-white p-2.5 rounded-lg border border-slate-200 text-xs">
+                                        <div>
+                                            <div class="text-[10px] text-slate-400">Cena bez DPH</div>
+                                            <div class="font-extrabold text-slate-900">${fmtCurrency(s.pricing.netPrice)}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[10px] text-slate-400">Spotreba</div>
+                                            <div class="font-bold text-slate-800">${fmtNumber(s.fuel.totalFuel, 1)} ${s.fuelUnit}</div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[10px] text-slate-400">Čas prepravy</div>
+                                            <div class="font-bold text-slate-800">${fmtDuration(s.time.totalDurationMin)}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                                    <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(s.vehicleName)} • ${fmtNumber(s.totalWeightKg)} kg</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="loadHistoryRecordIntoCalculator('${rec.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+                                            Načítať
+                                        </button>
+                                        <button type="button" onclick="openExportModal('${rec.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                            Export
+                                        </button>
+                                        <button type="button" onclick="deleteHistoryRecord('${rec.id}')" title="Zmazať záznam" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition font-bold text-xs">
+                                            ✕
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function openCompareModal() {
+            if (selectedCompareIds.length !== 2) return;
+            const r1 = savedHistory.find(r => r.id === selectedCompareIds[0]);
+            const r2 = savedHistory.find(r => r.id === selectedCompareIds[1]);
+            if (!r1 || !r2) return;
+
+            const s1 = r1.snapshot;
+            const s2 = r2.snapshot;
+
+            const diffNet = s2.pricing.netPrice - s1.pricing.netPrice;
+            const diffGross = s2.pricing.grossPrice - s1.pricing.grossPrice;
+            const diffTime = s2.time.totalDurationMin - s1.time.totalDurationMin;
+            const diffFuel = s2.fuel.totalFuel - s1.fuel.totalFuel;
+            const diffCo2 = s2.fuel.totalCo2Kg - s1.fuel.totalCo2Kg;
+
+            const fmtSignedCurrency = v => `${v >= 0 ? '+' : ''}${fmtCurrency(v)}`;
+            const fmtSignedNum = (v, unit, dec = 1) => `${v >= 0 ? '+' : ''}${fmtNumber(v, dec)} ${unit}`;
+
+            document.getElementById('compare-modal-body').innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200">
+                                <th class="p-3 font-bold text-slate-600">Parameter</th>
+                                <th class="p-3 font-extrabold text-slate-900">1. ${escapeHtml(r1.title)}</th>
+                                <th class="p-3 font-extrabold text-slate-900">2. ${escapeHtml(r2.title)}</th>
+                                <th class="p-3 font-extrabold text-blue-700">Rozdiel (2 − 1)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Trasa a vzdialenosť</td>
+                                <td class="p-3">${escapeHtml(s1.route.routeTitle)} (${fmtNumber(s1.route.distanceKm)} km)</td>
+                                <td class="p-3">${escapeHtml(s2.route.routeTitle)} (${fmtNumber(s2.route.distanceKm)} km)</td>
+                                <td class="p-3 font-bold">${fmtSignedNum(s2.route.distanceKm - s1.route.distanceKm, 'km', 0)}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Dopravný prostriedok</td>
+                                <td class="p-3">${escapeHtml(s1.vehicleName)}</td>
+                                <td class="p-3">${escapeHtml(s2.vehicleName)}</td>
+                                <td class="p-3 text-slate-400">—</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Hmotnosť / objem nákladu</td>
+                                <td class="p-3">${fmtNumber(s1.totalWeightKg)} kg / ${fmtNumber(s1.totalVolumeM3, 2)} m³</td>
+                                <td class="p-3">${fmtNumber(s2.totalWeightKg)} kg / ${fmtNumber(s2.totalVolumeM3, 2)} m³</td>
+                                <td class="p-3 font-bold">${fmtSignedNum(s2.totalWeightKg - s1.totalWeightKg, 'kg', 0)}</td>
+                            </tr>
+                            <tr class="bg-blue-50/40">
+                                <td class="p-3 font-bold text-slate-900">Cena bez DPH</td>
+                                <td class="p-3 font-extrabold text-slate-900">${fmtCurrency(s1.pricing.netPrice)}</td>
+                                <td class="p-3 font-extrabold text-slate-900">${fmtCurrency(s2.pricing.netPrice)}</td>
+                                <td class="p-3 font-extrabold ${diffNet <= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtSignedCurrency(diffNet)}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Cena s DPH (23 %)</td>
+                                <td class="p-3 font-bold">${fmtCurrency(s1.pricing.grossPrice)}</td>
+                                <td class="p-3 font-bold">${fmtCurrency(s2.pricing.grossPrice)}</td>
+                                <td class="p-3 font-bold">${fmtSignedCurrency(diffGross)}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Celkový čas prepravy</td>
+                                <td class="p-3">${fmtDuration(s1.time.totalDurationMin)}</td>
+                                <td class="p-3">${fmtDuration(s2.time.totalDurationMin)}</td>
+                                <td class="p-3 font-bold">${diffTime >= 0 ? '+' : '−'}${fmtDuration(Math.abs(diffTime))}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Spotreba paliva / energie</td>
+                                <td class="p-3">${fmtNumber(s1.fuel.totalFuel, 1)} ${s1.fuelUnit}</td>
+                                <td class="p-3">${fmtNumber(s2.fuel.totalFuel, 1)} ${s2.fuelUnit}</td>
+                                <td class="p-3 font-bold">${s1.fuelUnit === s2.fuelUnit ? fmtSignedNum(diffFuel, s1.fuelUnit, 1) : 'Odlišné jednotky'}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-semibold text-slate-600">Emisie CO₂</td>
+                                <td class="p-3">${fmtNumber(s1.fuel.totalCo2Kg, 1)} kg</td>
+                                <td class="p-3">${fmtNumber(s2.fuel.totalCo2Kg, 1)} kg</td>
+                                <td class="p-3 font-bold">${fmtSignedNum(diffCo2, 'kg CO₂', 1)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            document.getElementById('compare-modal').classList.remove('hidden');
+        }
+
+        function closeCompareModal() {
+            document.getElementById('compare-modal').classList.add('hidden');
+        }
+
+        /**
+         * 11. EXPORT ROZPOČTU (CSV S UTF-8 BOM, JSON, TLAČ / PDF A KOPÍROVANIE TEXTU)
+         */
+        function getTargetSnapshot(historyRecordId = null) {
+            if (historyRecordId) {
+                const found = savedHistory.find(r => r.id === historyRecordId);
+                if (found) return found.snapshot;
+            }
+            return computeCalculationSnapshot();
+        }
+
+        function buildBudgetDocumentHtml(snap) {
+            const today = new Date().toLocaleDateString('sk-SK');
+            const cargoRows = snap.cargoItems.length > 0
+                ? snap.cargoItems.map((it, idx) => {
+                    const uVol = it.unitVolumeM3 !== undefined ? it.unitVolumeM3 : (it.lengthCm * it.widthCm * it.heightCm) / 1000000;
+                    return `
+                        <tr class="border-b border-slate-200">
+                            <td class="py-1.5 px-2">${idx + 1}. ${escapeHtml(it.name)}</td>
+                            <td class="py-1.5 px-2 text-right">${it.qty} ks</td>
+                            <td class="py-1.5 px-2 text-right">${fmtNumber(it.qty * it.weightKg)} kg</td>
+                            <td class="py-1.5 px-2 text-right">${fmtNumber(it.qty * uVol, 2)} m³</td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="4" class="py-2 px-2 text-slate-400 italic">Bez špecifikovaných položiek nákladu (0 kg / 0,00 m³)</td></tr>`;
+
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+                        <div>
+                            <div class="text-lg font-extrabold text-slate-900">LogiTrans SK s.r.o.</div>
+                            <div class="text-[11px] text-slate-500">Medzinárodná a vnútroštátna zasielateľská spoločnosť</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm font-extrabold text-blue-700">CENOVÁ PONUKA / ROZPOČET</div>
+                            <div class="text-[11px] font-mono text-slate-600">Číslo: ${escapeHtml(snap.quoteNumber)} • Dátum: ${today}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Trasa prepravy</div>
+                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(snap.route.routeTitle)}</div>
+                            <div class="text-[11px] text-slate-600">Vzdialenosť: <strong>${fmtNumber(snap.route.distanceKm)} km</strong></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400">Dopravný prostriedok a výkon</div>
+                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(snap.vehicleName)}</div>
+                            <div class="text-[11px] text-slate-600">Čas: <strong>${fmtDuration(snap.time.totalDurationMin)}</strong> • Spotreba: <strong>${fmtNumber(snap.fuel.totalFuel, 1)} ${snap.fuelLabel}</strong></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-[10px] uppercase font-bold text-slate-500 mb-1">Špecifikácia nákladu</div>
+                        <table class="w-full text-left border border-slate-200 rounded-lg overflow-hidden">
+                            <thead class="bg-slate-100 text-[11px] font-bold text-slate-700">
+                                <tr>
+                                    <th class="py-1.5 px-2">Položka</th>
+                                    <th class="py-1.5 px-2 text-right">Množstvo</th>
+                                    <th class="py-1.5 px-2 text-right">Hmotnosť</th>
+                                    <th class="py-1.5 px-2 text-right">Objem</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-[11px]">${cargoRows}</tbody>
+                        </table>
+                    </div>
+
+                    <div>
+                        <div class="text-[10px] uppercase font-bold text-slate-500 mb-1">Finančný rozpočet prepravy</div>
+                        <table class="w-full text-[11px] border border-slate-200">
+                            <tbody>
+                                <tr class="border-b border-slate-200"><td class="py-1.5 px-2">Základná prepravná sadzba (${fmtNumber(snap.route.distanceKm)} km)</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.baseCost)}</td></tr>
+                                <tr class="border-b border-slate-200"><td class="py-1.5 px-2">Príplatok za vyťaženie hmotnosti a objemu</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.loadSurcharge)}</td></tr>
+                                <tr class="border-b border-slate-200"><td class="py-1.5 px-2">Mýto a dopravné poplatky</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.tollCost)}</td></tr>
+                                ${snap.pricing.customsCost > 0 ? `<tr class="border-b border-slate-200"><td class="py-1.5 px-2">Colné odbavenie a deklarácia (UA)</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.customsCost)}</td></tr>` : ''}
+                                ${snap.pricing.conditionsCost > 0 ? `<tr class="border-b border-slate-200"><td class="py-1.5 px-2">Dodatočné podmienky (${escapeHtml(snap.conditions.labels.join(', '))})</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.conditionsCost)}</td></tr>` : ''}
+                                <tr class="border-b border-slate-200"><td class="py-1.5 px-2">Poistenie CMR a manipulačný poplatok</td><td class="py-1.5 px-2 text-right font-semibold">${fmtCurrency(snap.pricing.adminCost)}</td></tr>
+                                <tr class="bg-slate-100 font-bold"><td class="py-2 px-2">SPOLU BEZ DPH</td><td class="py-2 px-2 text-right">${fmtCurrency(snap.pricing.netPrice)}</td></tr>
+                                <tr class="border-b border-slate-200"><td class="py-1.5 px-2">DPH 23 %</td><td class="py-1.5 px-2 text-right">${fmtCurrency(snap.pricing.grossPrice - snap.pricing.netPrice)}</td></tr>
+                                <tr class="bg-slate-900 text-white font-extrabold text-xs"><td class="py-2.5 px-2">CELKOVÁ CENA S DPH</td><td class="py-2.5 px-2 text-right">${fmtCurrency(snap.pricing.grossPrice)}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openExportModal(historyRecordId = null) {
+            activeExportRecord = historyRecordId;
+            const snap = getTargetSnapshot(historyRecordId);
+            document.getElementById('export-modal-subtitle').textContent =
+                `Ponuka ${snap.quoteNumber} • ${snap.route.routeTitle}`;
+            document.getElementById('export-preview-container').innerHTML = buildBudgetDocumentHtml(snap);
+            document.getElementById('export-modal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('export-modal').classList.add('hidden');
+        }
+
+        function downloadFileBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportBudgetCSV() {
+            const snap = getTargetSnapshot(activeExportRecord);
+            const rows = [
+                ['LogiTrans SK - Cenova ponuka prepravy', snap.quoteNumber],
+                ['Trasa', snap.route.routeTitle],
+                ['Vzdialenost (km)', snap.route.distanceKm],
+                ['Dopravny prostriedok', snap.vehicleName],
+                ['Celkova hmotnost (kg)', snap.totalWeightKg],
+                ['Celkovy objem (m3)', snap.totalVolumeM3.toFixed(2)],
+                ['Spotreba paliva/energie', `${snap.fuel.totalFuel.toFixed(1)} ${snap.fuelLabel}`],
+                ['Emisie CO2 (kg)', snap.fuel.totalCo2Kg.toFixed(1)],
+                ['Celkovy cas prepravy', fmtDuration(snap.time.totalDurationMin)],
+                [],
+                ['Polozka rozpoctu', 'Suma bez DPH (EUR)'],
+                ['Zakladna sadzba', snap.pricing.baseCost.toFixed(2)],
+                ['Priplatok za hmotnost a objem', snap.pricing.loadSurcharge.toFixed(2)],
+                ['Myto a dopravna infrastruktura', snap.pricing.tollCost.toFixed(2)],
+                ['Colne odbavenie (UA)', snap.pricing.customsCost.toFixed(2)],
+                ['Dodatocne podmienky', snap.pricing.conditionsCost.toFixed(2)],
+                ['Poistenie CMR a manipulacny poplatok', snap.pricing.adminCost.toFixed(2)],
+                ['SPOLU BEZ DPH (EUR)', snap.pricing.netPrice.toFixed(2)],
+                ['DPH 23 % (EUR)', (snap.pricing.grossPrice - snap.pricing.netPrice).toFixed(2)],
+                ['CELKOVA CENA S DPH (EUR)', snap.pricing.grossPrice.toFixed(2)]
+            ];
+
+            const csvString = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+            downloadFileBlob(csvString, `LogiTrans_Rozpocet_${snap.quoteNumber}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Rozpočet bol exportovaný do CSV (Excel).');
+        }
+
+        function exportBudgetJSON() {
+            const snap = getTargetSnapshot(activeExportRecord);
+            const jsonPayload = JSON.stringify({
+                provider: 'LogiTrans SK',
+                exportedAt: new Date().toISOString(),
+                calculation: snap
+            }, null, 2);
+            downloadFileBlob(jsonPayload, `LogiTrans_Rozpocet_${snap.quoteNumber}.json`, 'application/json;charset=utf-8;');
+            showToast('Rozpočet bol exportovaný do JSON.');
+        }
+
+        function triggerProfessionalPrint(historyRecordId = null) {
+            const snap = getTargetSnapshot(historyRecordId);
+            const printSheet = document.getElementById('budget-print-sheet');
+            printSheet.innerHTML = buildBudgetDocumentHtml(snap);
+            document.body.classList.add('printing-budget');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-budget');
+            }, 400);
+        }
+
+        function copyQuoteText(historyRecordId = null) {
+            const snap = getTargetSnapshot(historyRecordId);
+            const lines = [
+                `LOGITRANS SK – PREPRAVNÝ ROZPOČET (${snap.quoteNumber})`,
+                `Trasa: ${snap.route.routeTitle} (${fmtNumber(snap.route.distanceKm)} km)`,
+                `Vozidlo: ${snap.vehicleName}`,
+                `Náklad: ${fmtNumber(snap.totalWeightKg)} kg | ${fmtNumber(snap.totalVolumeM3, 2)} m³`,
+                `Podmienky: ${snap.conditions.labels.length > 0 ? snap.conditions.labels.join(', ') : 'Štandardné'}`,
+                `Spotreba: ${fmtNumber(snap.fuel.totalFuel, 1)} ${snap.fuelLabel} (${fmtNumber(snap.fuel.totalCo2Kg, 1)} kg CO2)`,
+                `Čas prepravy: ${fmtDuration(snap.time.totalDurationMin)}`,
+                `----------------------------------------`,
+                `Cena bez DPH: ${fmtCurrency(snap.pricing.netPrice)}`,
+                `Cena s DPH (23 %): ${fmtCurrency(snap.pricing.grossPrice)}`
+            ].join('\n');
+
+            const ta = document.createElement('textarea');
+            ta.value = lines;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Textový rozpočet bol skopírovaný do schránky.');
+            } catch (err) {
+                showToast('Kopírovanie sa nepodarilo.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        /**
+         * 12. OBJEDNÁVKOVÝ MODÁL A RESET KALKULAČKY
+         */
+        function openOrderModal() {
+            const snap = computeCalculationSnapshot();
+            if (!snap.route.isReady || snap.route.distanceKm <= 0) {
+                showToast('Najprv vyberte trasu prepravy (Bod A a Bod B).');
+                return;
+            }
+            document.getElementById('modal-route').textContent = `${snap.route.routeTitle} (${fmtNumber(snap.route.distanceKm)} km)`;
+            document.getElementById('modal-vehicle').textContent = snap.vehicleName;
+            document.getElementById('modal-price').textContent = fmtCurrency(snap.pricing.netPrice);
+
+            const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+            document.getElementById('modal-date').value = tomorrow;
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('order-modal').classList.add('hidden');
+        }
+
+        function submitOrderForm(e) {
+            e.preventDefault();
+            closeOrderModal();
+            showToast('Objednávka bola odoslaná dispečingu LogiTrans SK.');
+        }
+
+        function resetCalculator() {
+            selectVehicle('truck');
+            setRouteMode('cities');
+            initCountrySelects();
+
+            appState.cargoItems = [];
+
+            document.getElementById('new-item-name').value = '';
+            document.getElementById('new-item-qty').value = '1';
+            document.getElementById('new-item-weight').value = '0';
+            document.getElementById('new-item-length').value = '0';
+            document.getElementById('new-item-width').value = '0';
+            document.getElementById('new-item-height').value = '0';
+            document.getElementById('new-item-volume-m3').value = '0';
+
+            document.getElementById('cond-fragile').checked = false;
+            document.getElementById('cond-temp').checked = false;
+            document.getElementById('cond-express').checked = false;
+            toggleTempOptions();
+            generateQuoteId();
+            renderCargoItems();
+            updateAll();
+            showToast('Kalkulačka bola vynulovaná.');
+        }
+
+        /**
+         * 13. SPOĽAHLIVÁ INICIALIZÁCIA PO NAČÍTANÍ DOM
+         */
+        function bootstrapApp() {
+            const originCountryEl = document.getElementById('originCountry');
+            const originCityEl = document.getElementById('originCity');
+            const destCountryEl = document.getElementById('destCountry');
+            const destCityEl = document.getElementById('destCity');
+
+            if (originCountryEl) originCountryEl.addEventListener('change', onOriginCountryChange);
+            if (originCityEl) originCityEl.addEventListener('change', updateAll);
+            if (destCountryEl) destCountryEl.addEventListener('change', onDestCountryChange);
+            if (destCityEl) destCityEl.addEventListener('change', updateAll);
+
+            initCountrySelects();
+            renderReferenceCitiesOnMap();
+            generateQuoteId();
+            appState.cargoItems = [];
+            renderCargoItems();
+            loadHistoryFromStorage();
+            updateAll();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
+    </script>
+</body>
+</html>
